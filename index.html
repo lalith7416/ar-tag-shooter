@@ -81,14 +81,15 @@ document.querySelector('#reload').addEventListener('click',()=>{
   if(ammo<12){ammo=12;update();say('RELOADED')}
 });
 function checkPickup(){
-  if(!magVisible||!stream)return;
-  const r=mag.getBoundingClientRect(),cx=innerWidth/2,cy=innerHeight/2;
-  const inside=cx>r.left-35&&cx<r.right+35&&cy>r.top-35&&cy<r.bottom+35;
-  if(inside){
-    if(!collectTimer){hint.textContent='MAGAZINE IN VIEW — hold steady to collect';collectTimer=setTimeout(()=>{
-      ammo=12;magVisible=false;mag.style.display='none';collectTimer=null;update();say('AUTO RELOADED');hint.textContent='Magazine collected. Aim at the floating target and tap FIRE.';
-    },900)}
-  }else if(collectTimer){clearTimeout(collectTimer);collectTimer=null;hint.textContent='Move the centre reticle over the dropped magazine.'}
+  if(magVisible && stream){
+    const r=mag.getBoundingClientRect(),cx=innerWidth/2,cy=innerHeight/2;
+    const inside=cx>r.left-35&&cx<r.right+35&&cy>r.top-35&&cy<r.bottom+35;
+    if(inside){
+      if(!collectTimer){hint.textContent='MAGAZINE IN VIEW — hold steady to collect';collectTimer=setTimeout(()=>{
+        ammo=12;magVisible=false;mag.style.display='none';collectTimer=null;update();say('AUTO RELOADED');hint.textContent='Magazine collected. Aim at the floating target and tap FIRE.';
+      },900)}
+    }else if(collectTimer){clearTimeout(collectTimer);collectTimer=null;hint.textContent='Move the centre reticle over the dropped magazine.'}
+  }
   requestAnimationFrame(checkPickup);
 }
 requestAnimationFrame(checkPickup);update();
