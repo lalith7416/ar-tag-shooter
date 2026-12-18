@@ -1,82 +1,97 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>AR Tag Shooter V4</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#080d18" />
+<title>AR Game V4 — Human Detection</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#080d16;color:#fff;font-family:Arial,sans-serif;overflow:hidden}
-#stage{position:relative;width:100vw;height:100dvh;background:#101827}
-video,canvas{position:absolute;width:100%;height:100%;object-fit:cover;inset:0}
-#overlay{pointer-events:none}
-.hud{position:absolute;z-index:3;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;gap:8px}
-.panel{background:#07111dcc;border:1px solid #3b5877;border-radius:12px;padding:10px 12px;backdrop-filter:blur(8px);font-weight:700}
-#status{position:absolute;z-index:4;top:76px;left:12px;background:#07111dcc;padding:8px 10px;border-radius:8px;font-size:12px}
-.controls{position:absolute;z-index:4;bottom:18px;left:12px;right:12px;display:flex;justify-content:center;gap:12px}
-button{border:0;border-radius:12px;padding:14px 20px;font-size:15px;font-weight:800;color:#fff;background:#1677ff}
-button:disabled{opacity:.4}#fire{background:#e34a35;min-width:130px}
-#weapon{position:absolute;z-index:2;bottom:85px;right:8%;width:190px;height:125px;pointer-events:none;transform-origin:75% 90%;transition:transform .08s}
-#weapon:before{content:"";position:absolute;width:145px;height:42px;right:0;bottom:28px;background:linear-gradient(145deg,#9aa8b8,#263548 45%,#111a26);clip-path:polygon(0 25%,100% 25%,100% 70%,12% 70%)}
-#weapon:after{content:"";position:absolute;width:70px;height:58px;right:35px;bottom:0;background:linear-gradient(90deg,#182333,#596a7b,#172334);clip-path:polygon(10% 0,100% 0,80% 100%,35% 100%)}
-#flash{position:absolute;z-index:3;right:34%;bottom:185px;width:75px;height:75px;background:radial-gradient(circle,#fff 0,#ffe27a 18%,#ff7a19 42%,transparent 72%);opacity:0;pointer-events:none}
-.firing #weapon{transform:translate(-9px,8px) rotate(-5deg)}.firing #flash{opacity:1}
-#message{position:absolute;z-index:5;top:45%;left:50%;transform:translate(-50%,-50%);font-size:24px;font-weight:900;text-shadow:0 2px 8px #000;opacity:0;pointer-events:none}
-#message.show{opacity:1}
-#start{position:absolute;z-index:10;inset:0;background:#07111dee;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
-#start .card{max-width:420px}small{color:#b9c9dc;line-height:1.5}
+  :root{color-scheme:dark;--bg:#080d18;--panel:#111a2b;--line:#263653;--cyan:#35e6ff;--green:#72ffb0;--muted:#9eacc4}
+  *{box-sizing:border-box} body{margin:0;background:radial-gradient(ellipse at top,#15243d 0,#080d18 55%);color:#f5f8ff;font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+  header{padding:16px 18px 10px;text-align:center} h1{font-size:clamp(21px,5vw,30px);margin:0 0 5px;letter-spacing:.3px} header p{margin:0;color:var(--muted);font-size:13px}
+  main{width:min(980px,100%);margin:auto;padding:10px 14px 28px}.stage{position:relative;width:100%;aspect-ratio:4/3;max-height:70vh;background:#02050a;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 18px 55px #0008}
+  video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)} canvas{pointer-events:none} .placeholder{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--muted);background:linear-gradient(135deg,#0b1424,#05080e)}
+  .hud{position:absolute;left:10px;right:10px;top:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}.pill{background:#07101dcc;border:1px solid #38516d;border-radius:999px;padding:7px 10px;font-size:12px;backdrop-filter:blur(8px)}
+  .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:13px}.panel{background:#111a2beF;border:1px solid var(--line);border-radius:14px;padding:13px}.panel h2{font-size:14px;margin:0 0 10px;color:#dce8ff}.wide{grid-column:1/-1}
+  button,select{font:inherit;color:#f5f8ff;background:#1a2942;border:1px solid #3a5274;border-radius:11px;padding:11px 13px;min-height:44px}button{cursor:pointer;font-weight:650}button.primary{background:linear-gradient(135deg,#087eaa,#1455a8);border-color:#2dc8f0}button:disabled{opacity:.5;cursor:not-allowed}.mode{display:flex;gap:7px;flex-wrap:wrap}.mode button{flex:1}.mode button.active{outline:2px solid var(--cyan);background:#123c56}
+  .status{color:var(--muted);font-size:13px;line-height:1.5}.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.stat{background:#0a1322;border:1px solid #273b58;border-radius:10px;padding:8px 10px;font-size:12px;color:#b9c8df}.stat b{color:var(--green)}
+  .hint{color:#aebbd0;font-size:12px;line-height:1.55;margin:12px 2px 0}.error{color:#ff9c9c}.footer{text-align:center;color:#73839e;font-size:11px;margin-top:14px}
+  @media(max-width:560px){.controls{grid-template-columns:1fr}.wide{grid-column:auto}.stage{aspect-ratio:3/4;max-height:65vh}.panel{padding:11px}}
 </style>
 </head>
 <body>
-<div id="stage">
- <video id="video" autoplay playsinline muted></video><canvas id="overlay"></canvas>
- <div class="hud"><div class="panel">❤️ HP: <span id="hp">100</span></div><div class="panel">🔋 AMMO: <span id="ammo">12</span>/12</div><div class="panel">SCORE: <span id="score">0</span></div></div>
- <div id="status">Camera not started</div>
- <div id="weapon"></div><div id="flash"></div><div id="message"></div>
- <div class="controls"><button id="fire" disabled>FIRE</button><button id="reload" disabled>RELOAD</button></div>
- <div id="start"><div class="card"><h1>AR TAG SHOOTER V4</h1><p>Face-tracking practice game</p><small>Camera face detection is used only to select an on-screen virtual target. No real person is harmed. Camera permission and internet access are required for the face-tracking model.</small><p><button id="startBtn">START CAMERA</button></p></div></div>
-</div>
+<header><h1>⚡ AR GAME V4 — HUMAN TRACKING</h1><p>Real-time full-body + half-body pose detection</p></header>
+<main>
+  <section class="stage" id="stage">
+    <div class="placeholder" id="placeholder"><div><div style="font-size:42px">📷</div><b>Camera is not started</b><br><span style="font-size:13px">Tap “Start camera & detection” and allow camera access.</span></div></div>
+    <video id="video" playsinline muted></video><canvas id="overlay"></canvas>
+    <div class="hud"><span class="pill" id="detectPill">● Waiting for camera</span><span class="pill" id="modePill">Mode: Both</span></div>
+  </section>
+  <section class="controls">
+    <div class="panel">
+      <h2>1. Camera & detection</h2>
+      <button class="primary" id="startBtn" style="width:100%">Start camera & detection</button>
+      <button id="stopBtn" style="width:100%;margin-top:7px" disabled>Stop camera</button>
+      <div class="status" id="status" style="margin-top:9px">Ready. Use HTTPS (GitHub Pages works) and allow camera permission.</div>
+    </div>
+    <div class="panel">
+      <h2>2. Detection view</h2>
+      <div class="mode">
+        <button data-mode="both" class="active">Both</button><button data-mode="full">Full body</button><button data-mode="half">Half body</button>
+      </div>
+      <div class="status" style="margin-top:9px">Both: shows all detected landmarks. Full: emphasizes head-to-foot pose. Half: emphasizes head-to-hip and upper-body movement.</div>
+    </div>
+    <div class="panel wide">
+      <h2>Live tracking</h2>
+      <div class="stats"><div class="stat">People tracked: <b id="people">0</b></div><div class="stat">Pose points: <b id="points">0</b></div><div class="stat">FPS: <b id="fps">0</b></div><div class="stat">Body status: <b id="bodyStatus">Waiting</b></div></div>
+      <p class="hint">The camera image stays on your device. Detection uses MediaPipe Pose Landmarker loaded from Google’s hosted model/library. It estimates body landmarks; a person partly outside the frame may still be tracked if enough landmarks are visible. This is pose-based human tracking, not face recognition.</p>
+    </div>
+  </section>
+  <p class="footer">AR Game V4 • Human detection prototype • Requires an internet connection to load the detection model.</p>
+</main>
 <script type="module">
-import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
-const video=document.querySelector('#video'),canvas=document.querySelector('#overlay'),ctx=canvas.getContext('2d');
-const hpEl=document.querySelector('#hp'),ammoEl=document.querySelector('#ammo'),scoreEl=document.querySelector('#score'),statusEl=document.querySelector('#status');
-const fire=document.querySelector('#fire'),reload=document.querySelector('#reload'),stage=document.querySelector('#stage');
-let hp=100,ammo=12,score=0,landmarker=null,faceFound=false,selected=false,lastShot=0;
-function hud(){hpEl.textContent=hp;ammoEl.textContent=ammo;scoreEl.textContent=score}
-function message(t){const m=document.querySelector('#message');m.textContent=t;m.classList.add('show');setTimeout(()=>m.classList.remove('show'),650)}
-function beep(freq=520,duration=.09){try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.frequency.value=freq;o.connect(g);g.connect(a.destination);g.gain.value=.06;o.start();o.stop(a.currentTime+duration);o.onended=()=>a.close()}catch(e){}}
-async function start(){
- try{
-  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
-  video.srcObject=stream;await video.play();
-  const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-  landmarker=await FaceLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numFaces:3});
-  document.querySelector('#start').style.display='none';fire.disabled=false;reload.disabled=false;statusEl.textContent='Find a face in the camera view';requestAnimationFrame(loop);
- }catch(e){statusEl.textContent='Could not start: '+e.message;alert('Camera/model startup failed. Use HTTPS and allow camera access. Internet is required to load face tracking.')}
-}
-function loop(){
- if(video.readyState>=2&&landmarker){
-  if(canvas.width!==video.videoWidth||canvas.height!==video.videoHeight){canvas.width=video.videoWidth;canvas.height=video.videoHeight}
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-  const r=landmarker.detectForVideo(video,performance.now());faceFound=!!r.faceLandmarks?.length;
-  if(faceFound){
-   const pts=r.faceLandmarks[0];let xs=pts.map(p=>p.x*canvas.width),ys=pts.map(p=>p.y*canvas.height);
-   let x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
-   ctx.strokeStyle='#32ff88';ctx.lineWidth=5;ctx.strokeRect(x,y,w,h);
-   ctx.fillStyle='#32ff88';ctx.font='bold 24px Arial';ctx.fillText('VIRTUAL TARGET',x,y-12);
-   statusEl.textContent='Face detected — tap FIRE for a virtual tag';
-  }else statusEl.textContent='No face detected — move into camera view';
+import { FilesetResolver, PoseLandmarker } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const video=document.getElementById('video'), canvas=document.getElementById('overlay'), ctx=canvas.getContext('2d');
+const startBtn=document.getElementById('startBtn'), stopBtn=document.getElementById('stopBtn'), statusEl=document.getElementById('status');
+const placeholder=document.getElementById('placeholder'), detectPill=document.getElementById('detectPill');
+const peopleEl=document.getElementById('people'), pointsEl=document.getElementById('points'), fpsEl=document.getElementById('fps'), bodyStatus=document.getElementById('bodyStatus'), modePill=document.getElementById('modePill');
+let landmarker=null, stream=null, running=false, mode='both', lastVideoTime=-1, lastFrame=0, fpsSmooth=0;
+const connections=[
+ [0,1],[1,2],[2,3],[3,7],[0,4],[4,5],[5,6],[6,8],[9,10],
+ [11,12],[11,13],[13,15],[15,17],[15,19],[15,21],[17,19],[12,14],[14,16],[16,18],[16,20],[16,22],[18,20],
+ [11,23],[12,24],[23,24],[23,25],[25,27],[27,29],[29,31],[27,31],[24,26],[26,28],[28,30],[30,32],[28,32]
+];
+const upperSet=new Set([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24]);
+function setStatus(s,error=false){statusEl.textContent=s;statusEl.className='status'+(error?' error':'')}
+function resize(){const w=video.videoWidth||640,h=video.videoHeight||480; if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}}
+function drawPose(landmarks){
+ const visible=landmarks.map((p,i)=>({p,i})).filter(({p})=>p.visibility===undefined||p.visibility>.35);
+ const selected=mode==='half'?visible.filter(x=>upperSet.has(x.i)):visible;
+ const selectedIds=new Set(selected.map(x=>x.i));
+ // Bounding rectangle around visible body landmarks (full or upper body depending on mode).
+ if(selected.length){const xs=selected.map(x=>x.p.x*canvas.width),ys=selected.map(x=>x.p.y*canvas.height);let minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);const pad=16;
+  minX=Math.max(2,minX-pad);minY=Math.max(2,minY-pad);maxX=Math.min(canvas.width-2,maxX+pad);maxY=Math.min(canvas.height-2,maxY+pad);
+  ctx.save();ctx.strokeStyle='#35e6ff';ctx.lineWidth=3;ctx.setLineDash([10,6]);ctx.strokeRect(minX,minY,maxX-minX,maxY-minY);ctx.setLineDash([]);ctx.fillStyle='#35e6ff';ctx.font='bold 15px system-ui';ctx.fillText(mode==='half'?'UPPER BODY':'HUMAN',minX+5,Math.max(18,minY-7));ctx.restore();
  }
- requestAnimationFrame(loop);
+ ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#72ffb0';ctx.lineWidth=3;
+ for(const [a,b] of connections){if(selectedIds.has(a)&&selectedIds.has(b)){const A=landmarks[a],B=landmarks[b];ctx.beginPath();ctx.moveTo(A.x*canvas.width,A.y*canvas.height);ctx.lineTo(B.x*canvas.width,B.y*canvas.height);ctx.stroke()}}
+ for(const {p} of selected){ctx.beginPath();ctx.arc(p.x*canvas.width,p.y*canvas.height,4,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#00d9ff';ctx.lineWidth=2;ctx.stroke()}
+ return selected.length;
 }
-fire.addEventListener('click',()=>{
- if(!faceFound){message('NO FACE DETECTED');beep(180);return}
- if(ammo<=0){message('RELOAD');return}
- const now=Date.now();if(now-lastShot<250)return;lastShot=now;
- ammo--;hp=Math.max(0,hp-10);score+=10;hud();stage.classList.add('firing');setTimeout(()=>stage.classList.remove('firing'),120);beep(150,.07);message('TAG! -10 HP');
- if(hp===0){message('ROUND COMPLETE');fire.disabled=true}
-});
-reload.addEventListener('click',()=>{ammo=12;if(hp===0){hp=100;fire.disabled=false}hud();beep(740,.15);message('RELOADED')});
-document.querySelector('#startBtn').addEventListener('click',start);
-hud();
+async function loadModel(){setStatus('Loading human pose detection model…');const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+ landmarker=await PoseLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task',delegate:'GPU'},runningMode:'VIDEO',numPoses:5,minPoseDetectionConfidence:.45,minPosePresenceConfidence:.45,minTrackingConfidence:.45});}
+async function start(){startBtn.disabled=true;try{
+ if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera access is unavailable. Open this page on HTTPS (or localhost) in a supported browser.');
+ if(!landmarker)await loadModel();setStatus('Requesting camera permission…');
+ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});video.srcObject=stream;await video.play();resize();placeholder.style.display='none';running=true;stopBtn.disabled=false;detectPill.textContent='● Camera active';setStatus('Camera active. Move into view to be detected.');lastVideoTime=-1;requestAnimationFrame(loop);
+ }catch(e){console.error(e);setStatus(e.message||'Could not start camera or load model.',true);detectPill.textContent='● Not active';if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;startBtn.disabled=false;}}
+function loop(now){if(!running)return;resize();if(video.currentTime!==lastVideoTime&&video.readyState>=2){lastVideoTime=video.currentTime;ctx.clearRect(0,0,canvas.width,canvas.height);try{const result=landmarker.detectForVideo(video,now);let total=0,count=0;for(const pose of result.landmarks||[]){count++;total+=drawPose(pose)}peopleEl.textContent=count;pointsEl.textContent=total;bodyStatus.textContent=count?'Detected':'Searching';if(!count)ctx.clearRect(0,0,canvas.width,canvas.height);
+ const delta=now-lastFrame;if(delta>0){const instant=1000/delta;fpsSmooth=fpsSmooth?fpsSmooth*.85+instant*.15:instant;fpsEl.textContent=Math.round(fpsSmooth)}lastFrame=now;
+ }catch(e){console.error(e);setStatus('Tracking error: '+e.message,true)}}requestAnimationFrame(loop)}
+function stop(){running=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;ctx.clearRect(0,0,canvas.width,canvas.height);placeholder.style.display='grid';peopleEl.textContent='0';pointsEl.textContent='0';fpsEl.textContent='0';bodyStatus.textContent='Stopped';detectPill.textContent='● Camera stopped';setStatus('Camera stopped.');stopBtn.disabled=true;startBtn.disabled=false;}
+startBtn.addEventListener('click',start);stopBtn.addEventListener('click',stop);
+document.querySelectorAll('[data-mode]').forEach(btn=>btn.addEventListener('click',()=>{mode=btn.dataset.mode;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b===btn));modePill.textContent='Mode: '+(mode==='both'?'Both':mode==='full'?'Full body':'Half body')}));
+window.addEventListener('resize',resize);window.addEventListener('pagehide',()=>{running=false;if(stream)stream.getTracks().forEach(t=>t.stop())});
 </script>
-</body></html>
+</body>
+</html>
