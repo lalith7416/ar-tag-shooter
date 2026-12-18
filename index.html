@@ -1,98 +1,104 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>AR Tag Shooter — Prototype</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AR Tag Shooter V3 — Face Tracking</title>
 <style>
-  *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10141c;color:#fff;font-family:system-ui,Arial}
-  #camera{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#202936}
-  #shade{position:fixed;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent 28%,transparent 60%,rgba(0,0,0,.65));pointer-events:none}
-  #hud{position:fixed;inset:0;pointer-events:none}
-  .top{position:absolute;top:env(safe-area-inset-top,12px);left:14px;right:14px;display:flex;justify-content:space-between;align-items:center}
-  .pill{background:#111a;color:#fff;border:1px solid #ffffff40;border-radius:999px;padding:8px 12px;font-size:12px;font-weight:700;letter-spacing:.06em}
-  .health{position:absolute;top:62px;left:14px;right:14px;background:#101827d9;border:1px solid #ffffff35;border-radius:14px;padding:10px 12px}
-  .healthline{display:flex;justify-content:space-between;font-size:12px;font-weight:800;margin-bottom:7px}
-  .bar{height:10px;border-radius:20px;background:#384253;overflow:hidden}.fill{height:100%;width:100%;background:#40df86;transition:width .2s}
-  #target{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);width:118px;height:118px;border:2px solid #72f5c0;border-radius:50%;display:grid;place-items:center;filter:drop-shadow(0 0 8px #26d99a);transition:transform .12s}
-  #target:before,#target:after{content:"";position:absolute;background:#72f5c0}
-  #target:before{width:150px;height:1px}#target:after{height:150px;width:1px}
-  #target span{z-index:1;background:#101a;color:#fff;border-radius:8px;padding:5px 7px;font-size:10px;font-weight:900}
-  #mag{display:none;position:absolute;left:72%;top:65%;width:42px;height:72px;border:2px solid #ffe08a;border-radius:8px 8px 14px 14px;background:linear-gradient(90deg,#3d4552,#a8b0bd,#333b48);box-shadow:0 0 20px #ffca58;transform:rotate(12deg);pointer-events:none}
-  #mag:after{content:"";position:absolute;bottom:-8px;left:9px;width:20px;height:8px;background:#aab2c0;border-radius:0 0 4px 4px}
-  #hint{position:absolute;left:50%;bottom:142px;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;background:#101827df;border:1px solid #ffffff35;border-radius:12px;padding:9px 13px;font-size:12px}
-  .bottom{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);left:14px;right:14px;display:flex;align-items:end;justify-content:space-between;gap:12px}
-  .ammo{background:#101827e8;border:1px solid #ffffff35;border-radius:14px;padding:10px 13px;min-width:100px}
-  .ammo small{display:block;color:#aab5c5;font-size:10px;font-weight:800;letter-spacing:.08em}.ammo strong{font-size:25px}
-  button{pointer-events:auto;border:0;color:#10141c;font-weight:900;cursor:pointer}
-  #fire{width:82px;height:82px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffcf70 50%,#df8d24);border:4px solid #fff8;box-shadow:0 5px 25px #0008;font-size:13px}
-  #reload{background:#d9e5f2;border-radius:12px;padding:12px 14px;font-size:12px}
-  #start{position:fixed;inset:0;z-index:5;background:#10141cf2;display:flex;align-items:center;justify-content:center;padding:24px}
-  .panel{max-width:390px;background:#1a2331;border:1px solid #ffffff25;border-radius:22px;padding:24px;box-shadow:0 20px 60px #0008}
-  .panel h1{font-size:25px;margin:0 0 8px}.panel p{color:#c4cedb;line-height:1.5;font-size:14px}
-  #startBtn{width:100%;padding:15px;border-radius:13px;background:#73efbd;font-size:15px;margin-top:10px}
-  #toast{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:20px;font-weight:900;text-shadow:0 2px 12px #000;opacity:0;transition:opacity .15s}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10141c;color:#fff;font-family:system-ui,Arial}
+#camera{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#202936}
+#overlay{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#shade{position:fixed;inset:0;background:linear-gradient(180deg,#0008,transparent 28%,transparent 62%,#0009);pointer-events:none}
+#hud{position:fixed;inset:0;pointer-events:none}
+.top{position:absolute;top:env(safe-area-inset-top,12px);left:12px;right:12px;display:flex;justify-content:space-between;gap:8px}
+.pill,.panel{background:#101827df;border:1px solid #ffffff40;border-radius:13px;padding:9px 12px;font-size:12px;font-weight:800}
+.health{position:absolute;top:58px;left:12px;right:12px}.line{display:flex;justify-content:space-between;margin-bottom:7px}.bar{height:10px;background:#3b4657;border-radius:20px;overflow:hidden}.fill{height:100%;width:100%;background:#40df86;transition:width .15s}
+#faceBox{position:absolute;border:2px solid #6fffc3;border-radius:18px;display:none;box-shadow:0 0 15px #38e8a8;pointer-events:none}
+#faceLabel{position:absolute;left:0;top:-30px;background:#10372c;color:#aaffd7;padding:5px 8px;border-radius:7px;font-size:11px;font-weight:900;white-space:nowrap}
+#hint{position:absolute;bottom:118px;left:50%;transform:translateX(-50%);max-width:92%;background:#101827e8;border:1px solid #ffffff40;border-radius:10px;padding:9px 12px;font-size:12px;text-align:center;white-space:normal}
+.bottom{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:end;gap:8px}
+button{pointer-events:auto;border:0;border-radius:12px;padding:12px 14px;font-weight:900;background:#dce8f5;color:#10141c}
+#fire{width:76px;height:76px;border-radius:50%;background:linear-gradient(145deg,#fff1c9,#f3a735);border:4px solid #fff8}
+#start{position:fixed;inset:0;z-index:5;background:#10141cf5;display:grid;place-items:center;padding:20px}
+.card{max-width:440px;background:#1b2534;border:1px solid #ffffff30;border-radius:22px;padding:22px}
+h1{margin:0 0 8px;font-size:25px}p{font-size:14px;line-height:1.5;color:#c8d2df}
+#start button{width:100%;background:#72efbd;padding:15px;margin-top:8px}
+#toast{position:absolute;top:43%;left:50%;transform:translate(-50%,-50%);font-size:20px;font-weight:900;text-shadow:0 2px 10px #000;opacity:0}
+small{color:#b8c5d5}
 </style>
 </head>
 <body>
-<video id="camera" autoplay playsinline muted></video><div id="shade"></div>
+<video id="camera" autoplay playsinline muted></video><canvas id="overlay"></canvas><div id="shade"></div>
 <div id="hud">
-  <div class="top"><div class="pill">AR TAG SHOOTER</div><div class="pill" id="status">CAMERA OFF</div></div>
-  <div class="health"><div class="healthline"><span>VIRTUAL TARGET HP</span><span id="hpText">100 / 100</span></div><div class="bar"><div class="fill" id="hpFill"></div></div></div>
-  <div id="target"><span>TARGET</span></div><div id="mag"></div>
-  <div id="toast"></div>
-  <div id="hint">Aim at the floating target and tap FIRE.</div>
-  <div class="bottom">
-    <div class="ammo"><small>PISTOL · AMMO</small><strong id="ammo">12 / 12</strong></div>
-    <button id="reload">RELOAD</button><button id="fire">FIRE</button>
-  </div>
+ <div class="top"><div class="pill">AR TAG SHOOTER · V3</div><div class="pill" id="status">CAMERA OFF</div></div>
+ <div class="health panel"><div class="line"><b>SELECTED FACE · GAME HP</b><b id="hpText">100 / 100</b></div><div class="bar"><div class="fill" id="hpFill"></div></div></div>
+ <div id="faceBox"><div id="faceLabel">TRAINING TARGET · 100 HP</div></div>
+ <div id="toast"></div><div id="hint">Start camera, then tap a detected face to select the fictional game target.</div>
+ <div class="bottom"><div class="panel"><small>SIMULATED TAG AMMO</small><div style="font-size:24px" id="ammo">12 / 12</div></div><button id="reload">RELOAD</button><button id="fire">FIRE</button></div>
 </div>
-<div id="start"><div class="panel">
-  <h1>AR Tag Shooter</h1>
-  <p>This is a camera-based AR-style prototype. It uses a fictional floating target and simulated energy-tag shots — it does not identify, track, or depict damage to a real person.</p>
-  <p><b>How to play:</b> allow camera access, tap FIRE to reduce the virtual target's HP, then find the dropped virtual magazine on screen and point the centre reticle at it to collect and auto-reload.</p>
-  <button id="startBtn">START CAMERA GAME</button>
-</div></div>
-<script>
-const video=document.querySelector('#camera'), start=document.querySelector('#start');
-const hpText=document.querySelector('#hpText'),hpFill=document.querySelector('#hpFill');
-const ammoText=document.querySelector('#ammo'),target=document.querySelector('#target');
-const mag=document.querySelector('#mag'),hint=document.querySelector('#hint'),toast=document.querySelector('#toast');
-const statusEl=document.querySelector('#status');
-let hp=100,ammo=12,magVisible=false,collectTimer=null,stream=null;
-function say(t){toast.textContent=t;toast.style.opacity=1;setTimeout(()=>toast.style.opacity=0,850)}
-function update(){hpText.textContent=`${hp} / 100`;hpFill.style.width=hp+'%';hpFill.style.background=hp>50?'#40df86':hp>20?'#ffcc66':'#ff6464';ammoText.textContent=`${ammo} / 12`}
-function dropMag(){magVisible=true;mag.style.display='block';mag.style.left=(18+Math.random()*62)+'%';mag.style.top=(42+Math.random()*28)+'%';hint.textContent='MAGAZINE DROPPED — move the camera reticle over it to collect';}
-document.querySelector('#startBtn').addEventListener('click',async()=>{
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});video.srcObject=stream;statusEl.textContent='CAMERA ON';start.style.display='none';}
-  catch(e){statusEl.textContent='CAMERA BLOCKED';hint.textContent='Camera permission unavailable. Open this page over HTTPS and allow camera access.';}
-});
-document.querySelector('#fire').addEventListener('click',()=>{
-  if(!stream){say('START CAMERA FIRST');return}
-  if(magVisible){say('COLLECT THE MAGAZINE');return}
-  if(ammo<=0){say('MAGAZINE EMPTY');dropMag();return}
-  ammo--;hp=Math.max(0,hp-10);update();target.style.transform='translate(-50%,-50%) scale(1.12)';setTimeout(()=>target.style.transform='translate(-50%,-50%) scale(1)',100);
-  if(hp===0){say('ROUND COMPLETE');hint.textContent='Target tagged! Tap RESET TARGET to play again.';document.querySelector('#reload').textContent='RESET TARGET';}
-  if(ammo===0){hint.textContent='MAGAZINE EMPTY — a replacement has dropped into the scene';dropMag()}
-});
-document.querySelector('#reload').addEventListener('click',()=>{
-  if(hp===0){hp=100;ammo=12;magVisible=false;mag.style.display='none';document.querySelector('#reload').textContent='RELOAD';hint.textContent='Aim at the floating target and tap FIRE.';update();return}
-  if(magVisible){say('POINT AT THE MAGAZINE');return}
-  if(ammo<12){ammo=12;update();say('RELOADED')}
-});
-function checkPickup(){
-  if(magVisible && stream){
-    const r=mag.getBoundingClientRect(),cx=innerWidth/2,cy=innerHeight/2;
-    const inside=cx>r.left-35&&cx<r.right+35&&cy>r.top-35&&cy<r.bottom+35;
-    if(inside){
-      if(!collectTimer){hint.textContent='MAGAZINE IN VIEW — hold steady to collect';collectTimer=setTimeout(()=>{
-        ammo=12;magVisible=false;mag.style.display='none';collectTimer=null;update();say('AUTO RELOADED');hint.textContent='Magazine collected. Aim at the floating target and tap FIRE.';
-      },900)}
-    }else if(collectTimer){clearTimeout(collectTimer);collectTimer=null;hint.textContent='Move the centre reticle over the dropped magazine.'}
-  }
-  requestAnimationFrame(checkPickup);
+<div id="start"><div class="card">
+ <h1>AR Tag Shooter V3</h1>
+ <p>Live camera face tracking with a virtual selection frame and game-only health meter. The face stays visible in the camera; the game adds a fictional overlay only. No physical weapon, projectile, or harm is involved.</p>
+ <p><b>How to play:</b> allow camera access, wait for face tracking to load, tap the face frame to select it, then use FIRE to register simulated energy-tag points.</p>
+ <p><small>Face landmarks are processed in your browser. The app does not identify who the person is.</small></p>
+ <button id="startBtn">START FACE TRACKING</button>
+ <p id="error" style="color:#ffb4a8"></p>
+ </div></div>
+<script type="module">
+import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+const $=s=>document.querySelector(s), video=$('#camera'), canvas=$('#overlay'), ctx=canvas.getContext('2d');
+let landmarker=null,stream=null,lastVideoTime=-1,faces=[],selected=false,hp=100,ammo=12,tracking=false;
+function update(){ $('#hpText').textContent=`${hp} / 100`;$('#hpFill').style.width=hp+'%';$('#hpFill').style.background=hp>50?'#40df86':hp>20?'#ffca62':'#ff6262';$('#ammo').textContent=`${ammo} / 12`;$('#faceLabel').textContent=`TRAINING TARGET · ${hp} HP`; }
+function toast(t){$('#toast').textContent=t;$('#toast').style.opacity=1;setTimeout(()=>$('#toast').style.opacity=0,800)}
+function sizeCanvas(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+function faceRect(landmarks){
+ const xs=landmarks.map(p=>p.x*video.videoWidth),ys=landmarks.map(p=>p.y*video.videoHeight);
+ const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+ // Video uses object-fit: cover. Map video coordinates into the cropped screen region.
+ const scale=Math.max(innerWidth/video.videoWidth,innerHeight/video.videoHeight);
+ const offsetX=(innerWidth-video.videoWidth*scale)/2,offsetY=(innerHeight-video.videoHeight*scale)/2;
+ const pad=Math.max(18,(maxX-minX)*.13);
+ return {x:minX*scale+offsetX-pad,y:minY*scale+offsetY-pad,w:(maxX-minX)*scale+pad*2,h:(maxY-minY)*scale+pad*2};
 }
-requestAnimationFrame(checkPickup);update();
-window.addEventListener('beforeunload',()=>stream?.getTracks().forEach(t=>t.stop()));
+function loop(){
+ if(!tracking)return;
+ if(video.readyState>=2 && video.currentTime!==lastVideoTime){
+  lastVideoTime=video.currentTime;
+  const result=landmarker.detectForVideo(video,performance.now());
+  faces=result.faceLandmarks||[];
+  ctx.clearRect(0,0,innerWidth,innerHeight);
+  const boxes=faces.map(faceRect);
+  boxes.forEach((r,i)=>{
+   ctx.strokeStyle=(selected&&i===0)?'#ffd36b':'#70ffc1';ctx.lineWidth=2.5;
+   ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=12;ctx.strokeRect(r.x,r.y,r.w,r.h);ctx.shadowBlur=0;
+   const s=10;ctx.fillStyle=ctx.strokeStyle;
+   [[r.x,r.y],[r.x+r.w,r.y],[r.x,r.y+r.h],[r.x+r.w,r.y+r.h]].forEach(([x,y])=>{ctx.fillRect(x-s/2,y-s/2,s,s)});
+  });
+  if(boxes.length){
+   const r=boxes[0],b=$('#faceBox');b.style.display='block';b.style.left=r.x+'px';b.style.top=r.y+'px';b.style.width=r.w+'px';b.style.height=r.h+'px';
+   if(!selected)$('#hint').textContent='Face detected — tap the face frame to select the training target.';
+  }else{$('#faceBox').style.display='none';selected=false;$('#hint').textContent='No face detected. Keep a face clearly visible in the camera.'}
+ }
+ requestAnimationFrame(loop);
+}
+$('#startBtn').addEventListener('click',async()=>{
+ try{
+  $('#error').textContent='Requesting camera and loading face tracking model…';
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});
+  video.srcObject=stream;await video.play();
+  const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  landmarker=await FaceLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numFaces:3});
+  sizeCanvas();addEventListener('resize',sizeCanvas);tracking=true;$('#status').textContent='FACE TRACKING ON';$('#start').style.display='none';loop();
+ }catch(e){$('#error').textContent='Could not start: '+e.message+'. Check HTTPS, camera permission, and internet connection, then reload.';stream?.getTracks().forEach(t=>t.stop())}
+});
+$('#faceBox').addEventListener('click',()=>{if(faces.length){selected=true;$('#hint').textContent='Training target selected. FIRE applies simulated energy-tag points only.';toast('TARGET SELECTED')}});
+$('#fire').addEventListener('click',()=>{
+ if(!tracking){toast('START CAMERA FIRST');return}
+ if(!selected){toast('SELECT A FACE FIRST');return}
+ if(ammo<=0){toast('MAGAZINE EMPTY');$('#hint').textContent='Tap RELOAD to refill the simulated magazine.';return}
+ ammo--;hp=Math.max(0,hp-10);update();
+ if(hp===0){toast('TRAINING ROUND COMPLETE');$('#hint').textContent='Round complete. Tap RELOAD to reset the training target.'}
+});
+$('#reload').addEventListener('click',()=>{ammo=12;if(hp===0)hp=100;update();toast('SIMULATED RELOAD');});
+update();
 </script>
 </body></html>
