@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AR Tag Shooter — Prototype</title>
+<style>
+  *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10141c;color:#fff;font-family:system-ui,Arial}
+  #camera{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#202936}
+  #shade{position:fixed;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent 28%,transparent 60%,rgba(0,0,0,.65));pointer-events:none}
+  #hud{position:fixed;inset:0;pointer-events:none}
+  .top{position:absolute;top:env(safe-area-inset-top,12px);left:14px;right:14px;display:flex;justify-content:space-between;align-items:center}
+  .pill{background:#111a;color:#fff;border:1px solid #ffffff40;border-radius:999px;padding:8px 12px;font-size:12px;font-weight:700;letter-spacing:.06em}
+  .health{position:absolute;top:62px;left:14px;right:14px;background:#101827d9;border:1px solid #ffffff35;border-radius:14px;padding:10px 12px}
+  .healthline{display:flex;justify-content:space-between;font-size:12px;font-weight:800;margin-bottom:7px}
+  .bar{height:10px;border-radius:20px;background:#384253;overflow:hidden}.fill{height:100%;width:100%;background:#40df86;transition:width .2s}
+  #target{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);width:118px;height:118px;border:2px solid #72f5c0;border-radius:50%;display:grid;place-items:center;filter:drop-shadow(0 0 8px #26d99a);transition:transform .12s}
+  #target:before,#target:after{content:"";position:absolute;background:#72f5c0}
+  #target:before{width:150px;height:1px}#target:after{height:150px;width:1px}
+  #target span{z-index:1;background:#101a;color:#fff;border-radius:8px;padding:5px 7px;font-size:10px;font-weight:900}
+  #mag{display:none;position:absolute;left:72%;top:65%;width:42px;height:72px;border:2px solid #ffe08a;border-radius:8px 8px 14px 14px;background:linear-gradient(90deg,#3d4552,#a8b0bd,#333b48);box-shadow:0 0 20px #ffca58;transform:rotate(12deg);pointer-events:none}
+  #mag:after{content:"";position:absolute;bottom:-8px;left:9px;width:20px;height:8px;background:#aab2c0;border-radius:0 0 4px 4px}
+  #hint{position:absolute;left:50%;bottom:142px;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;background:#101827df;border:1px solid #ffffff35;border-radius:12px;padding:9px 13px;font-size:12px}
+  .bottom{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);left:14px;right:14px;display:flex;align-items:end;justify-content:space-between;gap:12px}
+  .ammo{background:#101827e8;border:1px solid #ffffff35;border-radius:14px;padding:10px 13px;min-width:100px}
+  .ammo small{display:block;color:#aab5c5;font-size:10px;font-weight:800;letter-spacing:.08em}.ammo strong{font-size:25px}
+  button{pointer-events:auto;border:0;color:#10141c;font-weight:900;cursor:pointer}
+  #fire{width:82px;height:82px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffcf70 50%,#df8d24);border:4px solid #fff8;box-shadow:0 5px 25px #0008;font-size:13px}
+  #reload{background:#d9e5f2;border-radius:12px;padding:12px 14px;font-size:12px}
+  #start{position:fixed;inset:0;z-index:5;background:#10141cf2;display:flex;align-items:center;justify-content:center;padding:24px}
+  .panel{max-width:390px;background:#1a2331;border:1px solid #ffffff25;border-radius:22px;padding:24px;box-shadow:0 20px 60px #0008}
+  .panel h1{font-size:25px;margin:0 0 8px}.panel p{color:#c4cedb;line-height:1.5;font-size:14px}
+  #startBtn{width:100%;padding:15px;border-radius:13px;background:#73efbd;font-size:15px;margin-top:10px}
+  #toast{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:20px;font-weight:900;text-shadow:0 2px 12px #000;opacity:0;transition:opacity .15s}
+</style>
+</head>
+<body>
+<video id="camera" autoplay playsinline muted></video><div id="shade"></div>
+<div id="hud">
+  <div class="top"><div class="pill">AR TAG SHOOTER</div><div class="pill" id="status">CAMERA OFF</div></div>
+  <div class="health"><div class="healthline"><span>VIRTUAL TARGET HP</span><span id="hpText">100 / 100</span></div><div class="bar"><div class="fill" id="hpFill"></div></div></div>
+  <div id="target"><span>TARGET</span></div><div id="mag"></div>
+  <div id="toast"></div>
+  <div id="hint">Aim at the floating target and tap FIRE.</div>
+  <div class="bottom">
+    <div class="ammo"><small>PISTOL · AMMO</small><strong id="ammo">12 / 12</strong></div>
+    <button id="reload">RELOAD</button><button id="fire">FIRE</button>
+  </div>
+</div>
+<div id="start"><div class="panel">
+  <h1>AR Tag Shooter</h1>
+  <p>This is a camera-based AR-style prototype. It uses a fictional floating target and simulated energy-tag shots — it does not identify, track, or depict damage to a real person.</p>
+  <p><b>How to play:</b> allow camera access, tap FIRE to reduce the virtual target's HP, then find the dropped virtual magazine on screen and point the centre reticle at it to collect and auto-reload.</p>
+  <button id="startBtn">START CAMERA GAME</button>
+</div></div>
+<script>
+const video=document.querySelector('#camera'), start=document.querySelector('#start');
+const hpText=document.querySelector('#hpText'),hpFill=document.querySelector('#hpFill');
+const ammoText=document.querySelector('#ammo'),target=document.querySelector('#target');
+const mag=document.querySelector('#mag'),hint=document.querySelector('#hint'),toast=document.querySelector('#toast');
+const statusEl=document.querySelector('#status');
+let hp=100,ammo=12,magVisible=false,collectTimer=null,stream=null;
+function say(t){toast.textContent=t;toast.style.opacity=1;setTimeout(()=>toast.style.opacity=0,850)}
+function update(){hpText.textContent=`${hp} / 100`;hpFill.style.width=hp+'%';hpFill.style.background=hp>50?'#40df86':hp>20?'#ffcc66':'#ff6464';ammoText.textContent=`${ammo} / 12`}
+function dropMag(){magVisible=true;mag.style.display='block';mag.style.left=(18+Math.random()*62)+'%';mag.style.top=(42+Math.random()*28)+'%';hint.textContent='MAGAZINE DROPPED — move the camera reticle over it to collect';}
+document.querySelector('#startBtn').addEventListener('click',async()=>{
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});video.srcObject=stream;statusEl.textContent='CAMERA ON';start.style.display='none';}
+  catch(e){statusEl.textContent='CAMERA BLOCKED';hint.textContent='Camera permission unavailable. Open this page over HTTPS and allow camera access.';}
+});
+document.querySelector('#fire').addEventListener('click',()=>{
+  if(!stream){say('START CAMERA FIRST');return}
+  if(magVisible){say('COLLECT THE MAGAZINE');return}
+  if(ammo<=0){say('MAGAZINE EMPTY');dropMag();return}
+  ammo--;hp=Math.max(0,hp-10);update();target.style.transform='translate(-50%,-50%) scale(1.12)';setTimeout(()=>target.style.transform='translate(-50%,-50%) scale(1)',100);
+  if(hp===0){say('ROUND COMPLETE');hint.textContent='Target tagged! Tap RESET TARGET to play again.';document.querySelector('#reload').textContent='RESET TARGET';}
+  if(ammo===0){hint.textContent='MAGAZINE EMPTY — a replacement has dropped into the scene';dropMag()}
+});
+document.querySelector('#reload').addEventListener('click',()=>{
+  if(hp===0){hp=100;ammo=12;magVisible=false;mag.style.display='none';document.querySelector('#reload').textContent='RELOAD';hint.textContent='Aim at the floating target and tap FIRE.';update();return}
+  if(magVisible){say('POINT AT THE MAGAZINE');return}
+  if(ammo<12){ammo=12;update();say('RELOADED')}
+});
+function checkPickup(){
+  if(!magVisible||!stream)return;
+  const r=mag.getBoundingClientRect(),cx=innerWidth/2,cy=innerHeight/2;
+  const inside=cx>r.left-35&&cx<r.right+35&&cy>r.top-35&&cy<r.bottom+35;
+  if(inside){
+    if(!collectTimer){hint.textContent='MAGAZINE IN VIEW — hold steady to collect';collectTimer=setTimeout(()=>{
+      ammo=12;magVisible=false;mag.style.display='none';collectTimer=null;update();say('AUTO RELOADED');hint.textContent='Magazine collected. Aim at the floating target and tap FIRE.';
+    },900)}
+  }else if(collectTimer){clearTimeout(collectTimer);collectTimer=null;hint.textContent='Move the centre reticle over the dropped magazine.'}
+  requestAnimationFrame(checkPickup);
+}
+requestAnimationFrame(checkPickup);update();
+window.addEventListener('beforeunload',()=>stream?.getTracks().forEach(t=>t.stop()));
+</script>
+</body></html>
